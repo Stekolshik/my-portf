@@ -6,7 +6,6 @@ import RatedHeader from "./components/movies/header/RatedHeader.jsx";
 import RatedPage from "./components/movies/films/RatedPage.jsx";
 
 import "./app.css";
-import "./globals.css";
 
 export default function App() {
   const [activePage, setActivePage] = useState("movies");
