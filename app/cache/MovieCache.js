@@ -3,9 +3,8 @@ class MovieCache {
 
   addBatch(batch) {
     const before = this.#movies.length;
-    const unique = batch.filter(
-      (m) => !this.#movies.some((x) => x.id === m.id)
-    );
+    const existing = new Set(this.#movies.map((m) => m.id));
+    const unique = batch.filter((m) => !existing.has(m.id));
     this.#movies.push(...unique);
     console.log(`➕ added: ${this.#movies.length - before} new movies`);
   }
@@ -28,6 +27,12 @@ class MovieCache {
     }
   }
 
+  resetRatings() {
+    this.#movies.forEach((m) => {
+      m.user_rating = undefined;
+    });
+  }
+
   clear() {
     this.#movies = [];
     const totalChunks = parseInt(
@@ -42,6 +47,10 @@ class MovieCache {
 
   saveToLocal() {
     const CHUNK_SIZE = 1000;
+    const prevChunks = parseInt(
+      localStorage.getItem("movie_cache_chunks") || "0",
+      10
+    );
     const minimal = this.#movies.map(
       ({
         id,
@@ -65,11 +74,21 @@ class MovieCache {
     );
 
     let chunks = 0;
-    for (let i = 0; i < minimal.length; i += CHUNK_SIZE) {
-      const chunk = minimal.slice(i, i + CHUNK_SIZE);
-      localStorage.setItem(`movie_cache_${++chunks}`, JSON.stringify(chunk));
+    try {
+      for (let i = 0; i < minimal.length; i += CHUNK_SIZE) {
+        const chunk = minimal.slice(i, i + CHUNK_SIZE);
+        localStorage.setItem(`movie_cache_${++chunks}`, JSON.stringify(chunk));
+      }
+      localStorage.setItem("movie_cache_chunks", chunks);
+    } catch (err) {
+      console.warn("⚠ Failed to save cache to localStorage:", err.message);
+      return false;
     }
-    localStorage.setItem("movie_cache_chunks", chunks);
+
+    for (let i = chunks + 1; i <= prevChunks; i++) {
+      localStorage.removeItem(`movie_cache_${i}`);
+    }
+    return true;
   }
 
   loadFromLocal() {
