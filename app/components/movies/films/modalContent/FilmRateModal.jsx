@@ -8,7 +8,7 @@ export default function FilmRateModal({ film, setVisibleId, onRefresh }) {
     movieCache.updateRating(film.id, rating ?? undefined);
     movieCache.saveToLocal();
 
-    onRefresh?.();
+    onRefresh?.(rating);
 
     setVisibleId(null);
 

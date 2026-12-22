@@ -1,7 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback, memo, useRef } from "react";
 import "./FilmCard.css";
-import { movieCache } from "../../../cache/MovieCache";
 import FilmInfoModal from "./modalContent/FilmInfoModal.jsx";
 import FilmRateModal from "./modalContent/FilmRateModal.jsx";
 
@@ -19,7 +18,6 @@ const FilmCardItem = memo(function FilmCardItem({
   userRating,
   onOpenModal,
   onOpenRate,
-  onUserRate,
   getGenreNames,
 }) {
   const [localRating, setLocalRating] = useState(userRating ?? null);
@@ -128,29 +126,6 @@ export default function FilmCard({ films, genres, onUserRate }) {
     window.scrollTo({ top: scrollYBeforeModal, behavior: "smooth" });
   }, [scrollYBeforeModal]);
 
-  const handleRate = useCallback(
-    (id, rating) => {
-      const all = movieCache
-        .getAll()
-        .map((m) =>
-          m.id === id ? { ...m, user_rating: rating ?? undefined } : m,
-        );
-      movieCache.clear();
-      movieCache.addBatch(all);
-      movieCache.saveToLocal();
-      onUserRate?.(id, rating);
-
-      setInfoModalFilm((prev) =>
-        prev && prev.id === id
-          ? { ...prev, user_rating: rating ?? undefined }
-          : prev,
-      );
-
-      setRateModalFilm(null);
-    },
-    [onUserRate],
-  );
-
   const getGenreNames = useCallback(
     (ids) => {
       if (!Array.isArray(ids)) return "";
@@ -185,7 +160,6 @@ export default function FilmCard({ films, genres, onUserRate }) {
           userRating={film.user_rating}
           onOpenModal={handleOpenModal}
           onOpenRate={setRateModalFilm}
-          onUserRate={handleRate}
           getGenreNames={getGenreNames}
         />
       ))}
@@ -196,14 +170,14 @@ export default function FilmCard({ films, genres, onUserRate }) {
           genres={genres}
           getGenreNames={getGenreNames}
           onClose={handleCloseModal}
-          onUserRate={handleRate}
+          onUserRate={onUserRate}
         />
       )}
 
       {rateModalFilm && (
         <FilmRateModal
           film={rateModalFilm}
-          onUserRate={handleRate}
+          onRefresh={(rating) => onUserRate?.(rateModalFilm.id, rating)}
           setVisibleId={() => setRateModalFilm(null)}
         />
       )}

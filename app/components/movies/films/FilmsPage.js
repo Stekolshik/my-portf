@@ -132,7 +132,18 @@ export default function FilmsPage({ searchQuery = "", filters }) {
     };
 
     if (userId) sync();
+  }, [userId]);
+
+  useEffect(() => {
+    refreshFilms();
   }, [userId, searchQuery, filters]);
+
+  useEffect(() => {
+    const onCacheUpdated = () => refreshFilms();
+    window.addEventListener("movie-cache-updated", onCacheUpdated);
+    return () =>
+      window.removeEventListener("movie-cache-updated", onCacheUpdated);
+  }, [searchQuery, filters]);
 
   const totalPages = Math.ceil(films.length / PAGE_SIZE);
   const start = (currentPage - 1) * PAGE_SIZE;
@@ -140,13 +151,16 @@ export default function FilmsPage({ searchQuery = "", filters }) {
 
   return (
     <>
-      <FilmCard films={pageItems} genres={genres} />
+      <FilmCard
+        films={pageItems}
+        genres={genres}
+        onUserRate={refreshFilms}
+      />
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
         totalItems={films.length}
-        itemLabel="movies"
       />
     </>
   );

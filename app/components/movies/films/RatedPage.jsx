@@ -53,6 +53,17 @@ export default function RatedPage({ searchQuery = "" }) {
     fetchGenres();
   }, []);
 
+  const applyFilters = () => {
+    const rated = movieCache
+      .filterBy((f) => typeof f.user_rating === "number" && f.user_rating > 0)
+      .filter((f) =>
+        f.title.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+    setFilms(rated);
+    return rated;
+  };
+
   useEffect(() => {
     movieCache.loadFromLocal();
 
@@ -70,18 +81,30 @@ export default function RatedPage({ searchQuery = "" }) {
         console.error("Ошибка загрузки рейтингов:", err);
       }
 
-      const rated = movieCache
-        .filterBy((f) => typeof f.user_rating === "number" && f.user_rating > 0)
-        .filter((f) =>
-          f.title.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-
-      setFilms(rated);
+      applyFilters();
       setCurrentPage(1);
     };
 
     if (userId) sync();
+  }, [userId]);
+
+  useEffect(() => {
+    applyFilters();
+    setCurrentPage(1);
   }, [userId, searchQuery]);
+
+  useEffect(() => {
+    const onCacheUpdated = () => applyFilters();
+    window.addEventListener("movie-cache-updated", onCacheUpdated);
+    return () =>
+      window.removeEventListener("movie-cache-updated", onCacheUpdated);
+  }, [searchQuery]);
+
+  const handleRatingChange = () => {
+    const rated = applyFilters();
+    const maxPage = Math.max(1, Math.ceil(rated.length / PAGE_SIZE));
+    setCurrentPage((prev) => Math.min(prev, maxPage));
+  };
 
   const totalPages = Math.ceil(films.length / PAGE_SIZE);
   const start = (currentPage - 1) * PAGE_SIZE;
@@ -90,13 +113,12 @@ export default function RatedPage({ searchQuery = "" }) {
   return (
     <>
      
-      <FilmCard films={pageItems} genres={genres} />
+      <FilmCard films={pageItems} genres={genres} onUserRate={handleRatingChange} />
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
         totalItems={films.length}
-        itemLabel="Оценённые фильмы"
       />
     </>
   );

@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import "./FilmInfoModal.css";
 import FilmRateModal from "./FilmRateModal.jsx";
-import { movieCache } from "../../../../cache/MovieCache";
 
 export default function FilmInfoModal({
   film,
@@ -28,25 +27,16 @@ export default function FilmInfoModal({
   }, []);
 
   const handleRate = useCallback(
-    (id, rating) => {
-      if (!movieCache) return;
-      const all = movieCache
-        .getAll()
-        .map((m) =>
-          m.id === id ? { ...m, user_rating: rating ?? undefined } : m,
-        );
-      movieCache.clear();
-      movieCache.addBatch(all);
-      movieCache.saveToLocal();
-      onUserRate?.(id, rating);
+    (rating) => {
       setFullFilm((prev) =>
-        prev && prev.id === id
+        prev && prev.id === film.id
           ? { ...prev, user_rating: rating ?? undefined }
           : prev,
       );
+      onUserRate?.(film.id, rating);
       setVisibleId(null);
     },
-    [onUserRate],
+    [onUserRate, film.id],
   );
 
   useEffect(() => {
@@ -191,7 +181,7 @@ export default function FilmInfoModal({
               Gross worldwide:{" "}
               <span>
                 {filmData.revenue
-                  ? `$${(filmData.revenue / 1_000_000).toFixed(1)} млн`
+                  ? `$${(filmData.revenue / 1_000_000).toFixed(1)} M`
                   : "none info"}
               </span>
             </div>
@@ -217,7 +207,7 @@ export default function FilmInfoModal({
           {visibleId === filmData.id && (
             <FilmRateModal
               film={filmData}
-              onUserRate={handleRate}
+              onRefresh={handleRate}
               setVisibleId={setVisibleId}
             />
           )}
