@@ -212,7 +212,9 @@ export default function FilmInfoModal({
             />
           )}
         </div>
-        <div className="details">
+        <div
+          className={`details ${loading && !fullFilm ? "details-loading" : ""}`}
+        >
           {trailerKey && (
             <div className="trailer">
               Trailer

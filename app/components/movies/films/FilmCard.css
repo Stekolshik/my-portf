@@ -27,6 +27,15 @@
   object-fit: cover;
 }
 
+.film-poster.hidden {
+  opacity: 0;
+}
+
+.film-poster.visible {
+  opacity: 1;
+  transition: opacity 0.3s ease-in;
+}
+
 .film-info {
   width: 263px;
   height: 170px;

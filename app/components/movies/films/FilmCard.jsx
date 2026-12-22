@@ -51,6 +51,7 @@ const FilmCardItem = memo(function FilmCardItem({
           alt={title}
           className={`film-poster ${imgLoaded ? "visible" : "hidden"}`}
           loading="lazy"
+          decoding="async"
           onLoad={() => setImgLoaded(true)}
           onError={() => setImgLoaded(true)}
         />
