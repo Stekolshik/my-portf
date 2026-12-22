@@ -74,6 +74,7 @@
   transition: background-color 0.2s ease;
   cursor: pointer;
   color: inherit;
+  display: inline-block;
 }
 
 .sideBar_movies_button.active,
