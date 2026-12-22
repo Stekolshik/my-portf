@@ -24,7 +24,7 @@ const GENRES = [
   { id: 37, name: "Western" },
 ];
 
-export async function fetchGenreCorpus({ onProgress, onComplete }) {
+export async function fetchGenreCorpus({ onProgress, onComplete, onError }) {
   const seenIds = new Set();
   const corpus = [];
 
@@ -37,6 +37,11 @@ export async function fetchGenreCorpus({ onProgress, onComplete }) {
       try {
         const res = await fetch(url);
         const json = await res.json();
+        if (!res.ok || !Array.isArray(json.results)) {
+          throw new Error(
+            json?.status_message || `TMDb error: HTTP ${res.status}`
+          );
+        }
         const newMovies = json.results.filter((m) => !seenIds.has(m.id));
 
         newMovies.forEach((m) => {
@@ -58,6 +63,7 @@ export async function fetchGenreCorpus({ onProgress, onComplete }) {
         await new Promise((res) => setTimeout(res, DELAY));
       } catch (err) {
         console.warn(`⚠ Error loading genre ${name}:`, err.message);
+        onError?.(err);
         break;
       }
     }

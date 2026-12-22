@@ -56,14 +56,18 @@ export default function SideBar({ onNavigate }) {
         setTotal((prev) => prev + countSoFar);
       },
       onComplete: (corpus) => {
-        movieCache.clear();
-        movieCache.addBatch(corpus);
-        movieCache.saveToLocal();
+        if (corpus.length) {
+          movieCache.clear();
+          movieCache.addBatch(corpus);
+          movieCache.saveToLocal();
+          window.dispatchEvent(new CustomEvent("movie-cache-updated"));
+        } else {
+          setError("No movies loaded. The previous cache was kept.");
+        }
         setLoading(false);
       },
       onError: (err) => {
         setError(err.message || "Error on loading");
-        setLoading(false);
       },
     });
   };
@@ -89,6 +93,7 @@ export default function SideBar({ onNavigate }) {
           movieCache.updateRating(Number(movieId), user_rating);
         });
         movieCache.saveToLocal();
+        window.dispatchEvent(new CustomEvent("movie-cache-updated"));
       } catch (err) {
         console.error("Ratings loading error:", err);
       }
@@ -114,6 +119,7 @@ export default function SideBar({ onNavigate }) {
 
       movieCache.getAll().forEach((m) => (m.user_rating = undefined));
       movieCache.saveToLocal();
+      window.dispatchEvent(new CustomEvent("movie-cache-updated"));
 
       setBanner({
         text: "Signed out. A new login ID has been created, and the ratings have been reset.",

@@ -25,7 +25,6 @@ class MovieCache {
       console.log(
         `⭐ Updated rating for "${this.#movies[index].title}": ${rating}`
       );
-      this.saveToLocal();
     }
   }
 
