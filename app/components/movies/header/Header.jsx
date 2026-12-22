@@ -1,37 +1,59 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import FilmsPage from "../../../components/movies/films/FilmsPage";
+import { getGenres } from "../../../lib/api";
 import "./header.css";
 
-const GENRES_API_URL =
-  "https://tmdb-relay.onrender.com/tmdb?url=/genre/movie/list";
+const FILTERS_KEY = "movies_filters";
+
+const DEFAULT_FILTERS = {
+  genre: "all",
+  releaseYear: "all",
+  ratingFrom: "all",
+  ratingTo: "all",
+  sortBy: "none",
+};
 
 export default function Header() {
-  const [filters, setFilters] = useState({
-    genre: "all",
-    releaseYear: "all",
-    ratingFrom: "all",
-    ratingTo: "all",
-    sortBy: "none",
-  });
-
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [searchTerm, setSearchTerm] = useState("");
   const [genreOptions, setGenreOptions] = useState([]);
+  const firstSaveRef = useRef(true);
 
   useEffect(() => {
-    const fetchGenres = async () => {
-      try {
-        const response = await fetch(GENRES_API_URL);
-        const data = await response.json();
-        if (data.genres) {
-          setGenreOptions(data.genres);
-        }
-      } catch (err) {
-        console.error("Failed to load genres:", err);
-      }
+    let mounted = true;
+    getGenres().then((genres) => {
+      if (mounted) setGenreOptions(genres);
+    });
+    return () => {
+      mounted = false;
     };
-    fetchGenres();
   }, []);
+
+  // keep filters across tab switches
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(FILTERS_KEY) || "null");
+      if (saved) {
+        setFilters(saved.filters);
+        setSearchTerm(saved.searchTerm ?? "");
+      }
+    } catch (err) {
+      console.warn("Failed to restore filters:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    // skip the mount run so the restore above is not overwritten with defaults
+    if (firstSaveRef.current) {
+      firstSaveRef.current = false;
+      return;
+    }
+    sessionStorage.setItem(
+      FILTERS_KEY,
+      JSON.stringify({ filters, searchTerm })
+    );
+  }, [filters, searchTerm]);
 
   const currentYear = new Date().getFullYear();
   const releaseYears = Array.from(
@@ -62,13 +84,7 @@ export default function Header() {
   };
 
   const resetFilters = () => {
-    setFilters({
-      genre: "all",
-      releaseYear: "all",
-      ratingFrom: "all",
-      ratingTo: "all",
-      sortBy: "none",
-    });
+    setFilters(DEFAULT_FILTERS);
     setSearchTerm("");
   };
 
@@ -87,7 +103,7 @@ export default function Header() {
               className="search-input"
             />
           </div>
-             
+
         </div>
 
         <div className="sortWindow">
