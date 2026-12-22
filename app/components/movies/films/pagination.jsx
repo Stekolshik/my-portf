@@ -14,7 +14,7 @@ export default function Pagination({
   React.useEffect(() => {
     numberPageRef.current = currentPage;
     forceUpdate((n) => n + 1);
-  }, [currentPage]);
+  }, [currentPage, totalPages]);
 
   const goToPage = (page) => {
     if (page >= 1 && page <= totalPages) {
@@ -55,73 +55,75 @@ export default function Pagination({
 
   return (
     <>
-      <div className="pagination">
-        <button
-          className="prev"
-          onClick={handlPrev}
-          disabled={currentPage === 1}
-        >
-          <img src={"/Arrow.svg"} alt="Стрелка" className="Svgleft" />
-        </button>
-
-        <button
-          className="prev"
-          onClick={numberPrev}
-          disabled={numberPageRef.current === 1}
-        >
-          <img src={"/right.svg"} alt="Стрелка" className="Svgleft" />
-        </button>
-
-        <div className="pag">
+      {totalPages > 0 && (
+        <div className="pagination">
           <button
-            className="pagButtons"
-            onClick={() => goToPage(numberPageRef.current - 1)}
-            disabled={numberPageRef.current <= 1}
+            className="prev"
+            onClick={handlPrev}
+            disabled={currentPage === 1}
           >
-            <span>{numberPageRef.current - 1}</span>
+            <img src={"/Arrow.svg"} alt="Arrow" className="Svgleft" />
           </button>
 
           <button
-            className={`pagButtons ${
-              numberPageRef.current === currentPage ? "active" : ""
-            }`}
-            onClick={() => goToPage(numberPageRef.current)}
+            className="prev"
+            onClick={numberPrev}
+            disabled={numberPageRef.current === 1}
           >
-            <span>{numberPageRef.current}</span>
+            <img src={"/right.svg"} alt="Arrow" className="Svgleft" />
+          </button>
+
+          <div className="pag">
+            <button
+              className="pagButtons"
+              onClick={() => goToPage(numberPageRef.current - 1)}
+              disabled={numberPageRef.current <= 1}
+            >
+              <span>{numberPageRef.current - 1}</span>
+            </button>
+
+            <button
+              className={`pagButtons ${
+                numberPageRef.current === currentPage ? "active" : ""
+              }`}
+              onClick={() => goToPage(numberPageRef.current)}
+            >
+              <span>{numberPageRef.current}</span>
+            </button>
+
+            <button
+              className="pagButtons"
+              onClick={() => goToPage(numberPageRef.current + 1)}
+              disabled={numberPageRef.current >= totalPages}
+            >
+              <span>{numberPageRef.current + 1}</span>
+            </button>
+            <button
+              className="pagLastButtons"
+              onClick={() => goToPage(totalPages)}
+              disabled={numberPageRef.current >= totalPages}
+            >
+              ...{totalPages}
+            </button>
+          </div>
+
+          <button
+            className="next"
+            onClick={numberNext}
+            disabled={numberPageRef.current === totalPages || totalPages === 0}
+          >
+            <img src={"/right.svg"} alt="Arrow" className="SvgRight" />
           </button>
 
           <button
-            className="pagButtons"
-            onClick={() => goToPage(numberPageRef.current + 1)}
-            disabled={numberPageRef.current >= totalPages}
+            className="next"
+            onClick={handlNext}
+            disabled={currentPage === totalPages || totalPages === 0}
           >
-            <span>{numberPageRef.current + 1}</span>
-          </button>
-          <button
-            className="pagLastButtons"
-            onClick={() => goToPage(totalPages)}
-            disabled={numberPageRef.current >= totalPages}
-          >
-            ...{totalPages}
+            <img src={"/Arrow.svg"} alt="Arrow" className="SvgRight" />
           </button>
         </div>
-
-        <button
-          className="next"
-          onClick={numberNext}
-          disabled={numberPageRef.current === totalPages || totalPages === 0}
-        >
-          <img src={"/right.svg"} alt="Стрелка" className="SvgRight" />
-        </button>
-
-        <button
-          className="next"
-          onClick={handlNext}
-          disabled={currentPage === totalPages || totalPages === 0}
-        >
-          <img src={"/Arrow.svg"} alt="Стрелка" className="SvgRight" />
-        </button>
-      </div>
+      )}
 
       <div className="pagination-info">
         <span>🎞️ movies: {totalItems}</span>

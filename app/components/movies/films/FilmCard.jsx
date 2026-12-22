@@ -3,9 +3,8 @@ import React, { useState, useEffect, useCallback, memo, useRef } from "react";
 import "./FilmCard.css";
 import FilmInfoModal from "./modalContent/FilmInfoModal.jsx";
 import FilmRateModal from "./modalContent/FilmRateModal.jsx";
-
-const fetchImage = (path, size = "original") =>
-  `https://tmdb-relay.onrender.com/image?path=/${size}${path}`;
+import { API } from "../../../lib/api";
+import StarIcon from "../../icons/StarIcon.jsx";
 
 const FilmCardItem = memo(function FilmCardItem({
   id,
@@ -47,7 +46,7 @@ const FilmCardItem = memo(function FilmCardItem({
         {!imgLoaded && <div className="loader"></div>}
         <img
           ref={imgRef}
-          src={poster ? fetchImage(poster, "w500") : "/poster-fallback.png"}
+          src={poster ? API.image(poster, "w500") : "/poster-fallback.png"}
           alt={title}
           className={`film-poster ${imgLoaded ? "visible" : "hidden"}`}
           loading="lazy"
@@ -62,7 +61,7 @@ const FilmCardItem = memo(function FilmCardItem({
           {title}
         </button>
         <div className="film-rating">
-          ⭐ {voteAverage?.toFixed(1) ?? "—"} (
+          <StarIcon /> {voteAverage?.toFixed(1) ?? "—"} (
           <span className="vote-count">
             {voteCount?.toLocaleString() ?? "—"} votes
           </span>
@@ -80,11 +79,20 @@ const FilmCardItem = memo(function FilmCardItem({
 
       <div
         className="film-card-rating-icon"
+        role="button"
+        tabIndex={0}
+        aria-label={`Rate ${title}`}
         onClick={() => onOpenRate({ id, title, user_rating: localRating })}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpenRate({ id, title, user_rating: localRating });
+          }
+        }}
       >
         <img
           src={localRating ? "/star-rated.svg" : "/star.svg"}
-          alt="Звезда"
+          alt=""
           className="film-card-star"
         />
         {localRating != null && (
@@ -102,14 +110,18 @@ export default function FilmCard({ films, genres, onUserRate }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
+      if (e.key !== "Escape") return;
+      // close one layer at a time: inner rate modal first
+      if (rateModalFilm) {
         setRateModalFilm(null);
-        setInfoModalFilm(null);
+        return;
       }
+      if (document.querySelector(".modal-content")) return;
+      setInfoModalFilm(null);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [rateModalFilm]);
 
   const handleOpenModal = useCallback(
     (id) => {
