@@ -1,46 +1,38 @@
 "use client";
 import React from "react";
 import { movieCache } from "../../../../cache/MovieCache";
-import "./FilmRateModal.css";
+import { postRating } from "../../../../lib/api";
 
 export default function FilmRateModal({ film, setVisibleId, onRefresh }) {
   const saveRating = (rating) => {
-    movieCache.updateRating(film.id, rating ?? undefined);
-    movieCache.saveToLocal();
+    try {
+      movieCache.updateRating(film.id, rating ?? undefined);
+      movieCache.saveToLocal();
+    } catch (err) {
+      console.error("Failed to save rating locally:", err);
+    }
 
     onRefresh?.(rating);
 
     setVisibleId(null);
 
-    const payload = {
-      user_id: String(localStorage.getItem("user_id")),
-      movie_id: Number(film.id),
-      user_rating: rating == null ? null : Number(rating),
-    };
+    postRating({
+      userId: localStorage.getItem("user_id"),
+      movieId: film.id,
+      rating,
+    }).catch((err) => console.error("Error saving rating:", err));
+  };
 
-    fetch("https://tmdb-relay.onrender.com/ratings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => {
-        if (!res.ok) {
-          return res
-            .text()
-            .then((txt) => console.error("Server rejected:", res.status, txt));
-        }
-      })
-      .catch((err) => console.error("Ошибка сохранения рейтинга:", err));
+  const handleStarKeyDown = (e, starRating) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      saveRating(starRating);
+    }
   };
 
   return (
     <div className="modal-overlay" onClick={() => setVisibleId(null)}>
-      <div
-        className="modal-content"
-        role="button"
-        tabIndex={0}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <h1>Your rating</h1>
         <div className="modal-divider"></div>
         <div className="title">{film.title}</div>
@@ -51,7 +43,11 @@ export default function FilmRateModal({ film, setVisibleId, onRefresh }) {
               <span
                 key={starRating}
                 className="rating-star"
+                role="button"
+                tabIndex={0}
+                aria-label={`Rate ${starRating} out of 10`}
                 onClick={() => saveRating(starRating)}
+                onKeyDown={(e) => handleStarKeyDown(e, starRating)}
                 style={{
                   color: film.user_rating >= starRating ? "#9854F6" : "#7B7C88",
                   cursor: "pointer",

@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import "./FilmInfoModal.css";
 import FilmRateModal from "./FilmRateModal.jsx";
+import { API, fetchJson } from "../../../../lib/api";
+import StarIcon from "../../../icons/StarIcon.jsx";
 
 export default function FilmInfoModal({
   film,
@@ -15,12 +17,6 @@ export default function FilmInfoModal({
   const [bgUrl, setBgUrl] = useState(null);
   const [visibleId, setVisibleId] = useState(null);
   const isMounted = useRef(true);
-
-  const fetchImage = useCallback(
-    (path, size = "w500") =>
-      path ? `https://tmdb-relay.onrender.com/image?path=/${size}${path}` : "",
-    [],
-  );
 
   const handleIconClick = useCallback((id) => {
     setVisibleId((prev) => (prev === id ? null : id));
@@ -39,6 +35,16 @@ export default function FilmInfoModal({
     [onUserRate, film.id],
   );
 
+  const handleIconKeyDown = useCallback(
+    (e, id) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleIconClick(id);
+      }
+    },
+    [handleIconClick],
+  );
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") setVisibleId(null);
@@ -53,60 +59,65 @@ export default function FilmInfoModal({
 
   useEffect(() => {
     if (!film?.id) return;
+    const controller = new AbortController();
 
     async function fetchDetails() {
       setLoading(true);
       try {
-        const res = await fetch(
-          `https://tmdb-relay.onrender.com/tmdb?url=/movie/${film.id}`,
-        );
-        const data = await res.json();
+        const data = await fetchJson(API.movieDetails(film.id), {
+          signal: controller.signal,
+        });
         if (isMounted.current) {
           setFullFilm({ ...film, ...data });
         }
       } catch (err) {
-        console.warn("Fetch error:", err.message);
+        if (err.name !== "AbortError") console.warn("Fetch error:", err.message);
       } finally {
         if (isMounted.current) setLoading(false);
       }
     }
     fetchDetails();
-  }, [film?.id]);
+
+    return () => controller.abort();
+  }, [film]);
 
   useEffect(() => {
     if (!film?.id) return;
+    const controller = new AbortController();
+
     async function fetchTrailer() {
       try {
-        const res = await fetch(
-          `https://tmdb-relay.onrender.com/tmdb?url=/movie/${film.id}/videos`,
-        );
-        const data = await res.json();
+        const data = await fetchJson(API.movieVideos(film.id), {
+          signal: controller.signal,
+        });
         const trailer = data.results?.find(
           (v) => v.type === "Trailer" && v.site === "YouTube",
         );
         if (trailer && isMounted.current) setTrailerKey(trailer.key);
       } catch (err) {
-        console.warn(err.message);
+        if (err.name !== "AbortError") console.warn(err.message);
       }
     }
     fetchTrailer();
-  }, [film?.id]);
+
+    return () => controller.abort();
+  }, [film]);
 
   // ФОН
   useEffect(() => {
     if (!film) return;
-    if (film.poster_path) setBgUrl(fetchImage(film.poster_path, "w500"));
+    if (film.poster_path) setBgUrl(API.image(film.poster_path, "w500"));
 
     const currentBackdrop = fullFilm?.backdrop_path || film.backdrop_path;
     if (currentBackdrop) {
-      const nextUrl = fetchImage(currentBackdrop, "w1280");
+      const nextUrl = API.image(currentBackdrop, "w1280");
       const img = new Image();
       img.src = nextUrl;
       img.onload = () => {
         if (isMounted.current) setBgUrl(nextUrl);
       };
     }
-  }, [fullFilm?.backdrop_path, film?.id, fetchImage]);
+  }, [fullFilm?.backdrop_path, film]);
 
   useEffect(() => {
     document.body.classList.add("modal-open");
@@ -129,14 +140,16 @@ export default function FilmInfoModal({
       }}
     >
       <div className="exit">
-        <button onClick={onClose}>X</button>
+        <button onClick={onClose} aria-label="Close">
+          X
+        </button>
       </div>
       <div className="modal-window" onClick={(e) => e.stopPropagation()}>
         <div className="film-detail">
           <div className="poster">
             {filmData.poster_path && (
               <img
-                src={fetchImage(filmData.poster_path, "w500")}
+                src={API.image(filmData.poster_path, "w500")}
                 alt={filmData.title}
                 className="detail-poster"
               />
@@ -150,8 +163,8 @@ export default function FilmInfoModal({
                 : "—"}
             </div>
             <div className="detail-rating">
-              ⭐ {filmData.vote_average?.toFixed(1) ?? "0.0"} (
-              {filmData.vote_count?.toLocaleString()} votes)
+              <StarIcon /> {filmData.vote_average?.toFixed(1) ?? "0.0"} (
+              {filmData.vote_count?.toLocaleString() ?? "—"} votes)
             </div>
             <div className="duration">
               Duration:{" "}
@@ -165,7 +178,7 @@ export default function FilmInfoModal({
               Premiere:{" "}
               <span>
                 {filmData.release_date
-                  ? new Date(filmData.release_date).toLocaleDateString("ru-RU")
+                  ? new Date(filmData.release_date).toLocaleDateString("en-US")
                   : "none info"}
               </span>
             </div>
@@ -193,11 +206,15 @@ export default function FilmInfoModal({
           </div>
           <div
             className="film-card-rating-icon"
+            role="button"
+            tabIndex={0}
+            aria-label={`Rate ${filmData.title}`}
             onClick={() => handleIconClick(filmData.id)}
+            onKeyDown={(e) => handleIconKeyDown(e, filmData.id)}
           >
             <img
               src={filmData.user_rating ? "/star-rated.svg" : "/star.svg"}
-              alt="Star"
+              alt=""
               className="film-card-star"
             />
             {filmData.user_rating != null && (
@@ -248,7 +265,7 @@ export default function FilmInfoModal({
                   <li className="productions" key={company.id}>
                     {company.logo_path ? (
                       <img
-                        src={`https://tmdb-relay.onrender.com/image?path=/w200${company.logo_path}`}
+                        src={API.image(company.logo_path, "w200")}
                         alt={company.name}
                         style={{ height: "32px", marginRight: "8px" }}
                       />
