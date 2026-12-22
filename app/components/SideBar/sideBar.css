@@ -75,6 +75,7 @@
   cursor: pointer;
   color: inherit;
   display: inline-block;
+  text-align: center;
 }
 
 .sideBar_movies_button.active,
