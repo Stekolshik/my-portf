@@ -73,6 +73,7 @@
   border-radius: 6px;
   transition: background-color 0.2s ease;
   cursor: pointer;
+  color: inherit;
 }
 
 .sideBar_movies_button.active,

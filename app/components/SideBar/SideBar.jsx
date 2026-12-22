@@ -1,7 +1,9 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import "./sideBar.css";
-import { fetchGenreCorpus } from "../../api/genreFetcher";
+import { fetchGenreCorpus, GENRE_COUNT } from "../../lib/genreFetcher";
 import { movieCache } from "../../cache/MovieCache";
 import { Poppins } from "next/font/google";
 
@@ -21,16 +23,19 @@ function getOrCreateUserId() {
   return id;
 }
 
-export default function SideBar({ onNavigate }) {
+export default function SideBar() {
+  const pathname = usePathname();
+  const activeTab = pathname === "/rated" ? "rated" : "movies";
+
   const [loading, setLoading] = useState(false);
   const [genreIndex, setGenreIndex] = useState(0);
   const [error, setError] = useState(null);
   const [total, setTotal] = useState(0);
   const [lastGenre, setLastGenre] = useState("");
-  const [activeTab, setActiveTab] = useState("movies");
 
   const [userId, setUserId] = useState("");
   const [banner, setBanner] = useState(null);
+  const abortRef = useRef(null);
 
   useEffect(() => {
     setUserId(getOrCreateUserId());
@@ -43,24 +48,43 @@ export default function SideBar({ onNavigate }) {
   };
 
   const handleDownload = () => {
+    // click again while loading cancels, keeping the progress made so far
+    if (loading) {
+      abortRef.current?.abort();
+      return;
+    }
+
     setError(null);
     setLoading(true);
     setGenreIndex(0);
     setTotal(0);
     setLastGenre("");
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     fetchGenreCorpus({
+      signal: controller.signal,
       onProgress: (genreName, countSoFar) => {
         setGenreIndex((prev) => prev + 1);
         setLastGenre(genreName);
         setTotal((prev) => prev + countSoFar);
       },
-      onComplete: (corpus) => {
+      onComplete: (corpus, { aborted } = {}) => {
         if (corpus.length) {
-          movieCache.clear();
-          movieCache.addBatch(corpus);
+          if (aborted) {
+            movieCache.addBatch(corpus);
+            setBanner({
+              text: `Download cancelled. ${corpus.length} movies were kept.`,
+            });
+          } else {
+            movieCache.clear();
+            movieCache.addBatch(corpus);
+          }
           movieCache.saveToLocal();
           window.dispatchEvent(new CustomEvent("movie-cache-updated"));
+        } else if (aborted) {
+          setBanner({ text: "Download cancelled." });
         } else {
           setError("No movies loaded. The previous cache was kept.");
         }
@@ -79,34 +103,20 @@ export default function SideBar({ onNavigate }) {
     }
   };
 
-  const handleLogin = async () => {
-    if (userId.trim()) {
-      localStorage.setItem("user_id", userId.trim());
-      emitUserChange(userId.trim());
+  const handleLogin = () => {
+    const trimmed = userId.trim();
+    if (!trimmed) return;
+    localStorage.setItem("user_id", trimmed);
+    emitUserChange(trimmed);
 
-      try {
-        const res = await fetch(
-          `https://tmdb-relay.onrender.com/ratings?user_id=${userId.trim()}`
-        );
-        const serverRatings = await res.json();
-        Object.entries(serverRatings).forEach(([movieId, { user_rating }]) => {
-          movieCache.updateRating(Number(movieId), user_rating);
-        });
-        movieCache.saveToLocal();
-        window.dispatchEvent(new CustomEvent("movie-cache-updated"));
-      } catch (err) {
-        console.error("Ratings loading error:", err);
-      }
-
-      setBanner({
-        text: (
-          <>
-            Signed in by ID:{" "}
-            <span style={{ color: "green", fontWeight: "bold" }}>{userId}</span>
-          </>
-        ),
-      });
-    }
+    setBanner({
+      text: (
+        <>
+          Signed in by ID:{" "}
+          <span style={{ color: "green", fontWeight: "bold" }}>{trimmed}</span>
+        </>
+      ),
+    });
   };
 
   const handleLogout = () => {
@@ -116,10 +126,6 @@ export default function SideBar({ onNavigate }) {
       localStorage.setItem("user_id", newId);
       setUserId(newId);
       emitUserChange(newId);
-
-      movieCache.getAll().forEach((m) => (m.user_rating = undefined));
-      movieCache.saveToLocal();
-      window.dispatchEvent(new CustomEvent("movie-cache-updated"));
 
       setBanner({
         text: "Signed out. A new login ID has been created, and the ratings have been reset.",
@@ -133,31 +139,25 @@ export default function SideBar({ onNavigate }) {
 
       <div className="sideBar_butts">
         <div className="sideBar_movies">
-          <button
+          <Link
+            href="/movies"
             className={`sideBar_movies_button ${
               activeTab === "movies" ? "active" : ""
             }`}
-            onClick={() => {
-              onNavigate("movies");
-              setActiveTab("movies");
-            }}
           >
             Movies
-          </button>
+          </Link>
         </div>
 
         <div className="sideBar_rated">
-          <button
+          <Link
+            href="/rated"
             className={`sideBar_rated_button ${
               activeTab === "rated" ? "active" : ""
             }`}
-            onClick={() => {
-              onNavigate("rated");
-              setActiveTab("rated");
-            }}
           >
             Rated movies
-          </button>
+          </Link>
         </div>
 
         <div className="sideBar_auth">
@@ -184,10 +184,11 @@ export default function SideBar({ onNavigate }) {
         <div className="cacheButtons">
           <button
             className="sideBar_load_button"
-            onClick={!loading ? handleDownload : undefined}
+            onClick={handleDownload}
+            title={loading ? "Click to cancel" : undefined}
           >
             {loading
-              ? `Загрузка: ${lastGenre} (${genreIndex}/19)`
+              ? `Loading: ${lastGenre} (${genreIndex}/${GENRE_COUNT})`
               : "Download cache"}
           </button>
           {loading && (
