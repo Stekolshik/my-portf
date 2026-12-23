@@ -1,44 +1,34 @@
-#  Movie App
+# Movie App
 
-##  Description
-The goal of the project is to create a service for tracking watched movies and discovering new ones.  
-During development it turned out that the original TMDB API has limitations (paginated output, no flexible multi-sorting) that blocked the planned functionality.  
-To work around these limitations, the operating principle was changed: instead of talking to the API directly, the service builds its own movie array in a local cache. This makes it possible to manage the lists, sort and filter them freely, without the limits of the external API.
+A small service for keeping track of watched movies and finding new ones.
 
-##  Implementation details
-- The project is built to a strict design mockup.  
-- **Request proxying** is used to reach the TMDb API.  
-- For the demo, movies are loaded per genre (up to 500 per genre).  
-- In total, an array of several thousand unique movies is built.  
-- Data is stored in **localStorage** with chunk support to work around the browser limit.  
-- The user can:
-  - sort the list by criteria: rating, release year, genre and other parameters.
-  - filter the lists without API limitations.
-  - set personal ratings that are saved locally in the cache and synced with the server through the backend.
-  - on first visit, a unique key (user ID) can be generated. This key is used as the account identifier and is stored on the server along with the user's ratings.
-    Thanks to this, the data can be restored on the next login or on another device.
+The TMDB API returns data page by page and has no flexible sorting, which blocked most of the features I wanted. So the app does not query it directly: instead it builds its own movie catalog in the browser - up to 500 movies per genre, several thousand unique titles in total. After that, filtering and sorting run locally without any API limits.
 
-##  Demo limitations
-Within the demo it is not possible to export the entire TMDb catalog (tens of thousands of movies).  
-However, for portfolio purposes a couple of thousand objects are enough to show filters, sorting and personal ratings. In the demo version the data is stored in the browser's local cache.
-In a full-scale project, a dedicated server would be used to store and refresh the whole movie array.
+## How it works
+- All TMDB requests go through my backend proxy (repo link below), so the API key never reaches the browser.
+- The catalog is stored in localStorage in chunks of 1000 movies per chunk to stay under the browser storage limit.
+- Ratings live in SQLite on the backend. On first visit the app generates a user ID; enter it in the login field on another device and your ratings come back.
+- Sort by rating and release year, filter by genre, year and rating range, search by title.
+- Downloading the catalog can be cancelled halfway - whatever was downloaded stays.
 
-##  Technologies
-- **Next.js + React** - the client side of the application.
-- **TMDb API via proxy** - API key protection and request control. 
-- **Render** - project deployment.  
+## Technologies
+- Next.js 14 (App Router) + React 18, plain CSS built from a Figma design
+- Backend: [tmdb-relay](https://github.com/Stekolshik/relay) - Node.js + Express + SQLite: a small ratings API and a TMDB proxy
+- Unit tests: Jest for the frontend cache logic, node:test for the backend API
+- Deployed on Render
 
-##  Demo
+## Demo
 [View demo](https://my-portfolio-rl1h.onrender.com)
-It takes a few seconds to start the application and the server.
-Then you need to press the cache download button. The process takes a couple of minutes. There is also a button to delete the cache.
+
+Both the app and the backend run on free Render instances, so the first load may take a minute. Then press "Download cache" - it takes a couple of minutes and can be cancelled. There is also a "delete cache" button.
 
 <img width="1844" height="925" alt="image" src="https://github.com/user-attachments/assets/acf4bd10-81e8-4a9e-8a92-564d3271785d" />
 <img width="1854" height="925" alt="image" src="https://github.com/user-attachments/assets/deca0a5b-b1c8-4ba4-af94-8b93a18d07c6" />
 
-
-##  Installation and run
+## Installation and run
+Frontend:
 ```bash
 npm install
 npm run dev
 ```
+Backend: clone [tmdb-relay](https://github.com/Stekolshik/relay), `npm install`, put your `TMDB_API_KEY` into `.env`, then `npm start`.
