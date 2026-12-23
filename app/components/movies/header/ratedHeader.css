@@ -3,6 +3,7 @@
   width: 980px;
   height: 48px;
   display: flex;
+  justify-content: space-between;
   font-size: 16px;
   height: 48px;
   display: flex;
@@ -15,7 +16,6 @@
   width: 212px;
   font-size: 32px;
   font-weight: 700;
-  margin-right: 278px;
 }
 
 .rated-search {
