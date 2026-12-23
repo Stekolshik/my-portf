@@ -4,6 +4,7 @@ import "./FilmCard.css";
 import FilmInfoModal from "./modalContent/FilmInfoModal.jsx";
 import FilmRateModal from "./modalContent/FilmRateModal.jsx";
 import { API } from "../../../lib/api";
+import { getReleaseYear } from "../../../lib/format";
 import StarIcon from "../../icons/StarIcon.jsx";
 import { NoResultsIcon } from "../../icons/Icons.jsx";
 
@@ -69,7 +70,7 @@ const FilmCardItem = memo(function FilmCardItem({
           )
         </div>
         <div className="film-year">
-          {releaseDate ? new Date(releaseDate).getFullYear() : "—"}
+          {getReleaseYear(releaseDate) ?? "—"}
         </div>
         {Array.isArray(genreIds) && genreIds.length > 0 && (
           <div className="film-genres">

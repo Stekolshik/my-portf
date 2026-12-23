@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import "./FilmInfoModal.css";
 import FilmRateModal from "./FilmRateModal.jsx";
 import { API, fetchJson } from "../../../../lib/api";
+import { getReleaseYear } from "../../../../lib/format";
 import StarIcon from "../../../icons/StarIcon.jsx";
 
 export default function FilmInfoModal({
@@ -158,9 +159,7 @@ export default function FilmInfoModal({
           <div className="film-details">
             <h2 className="modal-title">{filmData.title}</h2>
             <div className="modal-year">
-              {filmData.release_date
-                ? new Date(filmData.release_date).getFullYear()
-                : "—"}
+              {getReleaseYear(filmData.release_date) ?? "—"}
             </div>
             <div className="detail-rating">
               <StarIcon /> {filmData.vote_average?.toFixed(1) ?? "0.0"} (

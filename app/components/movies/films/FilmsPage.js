@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import FilmCard from "./FilmCard";
 import Pagination from "./pagination.jsx";
 import { movieCache } from "../../../cache/MovieCache";
+import { getReleaseYear } from "../../../lib/format";
 import {
   useGenres,
   useRatingsSync,
@@ -31,8 +32,7 @@ export default function FilmsPage({ searchQuery = "", filters }) {
 
     if (filters.releaseYear !== "all") {
       updated = updated.filter(
-        (f) =>
-          new Date(f.release_date).getFullYear() === Number(filters.releaseYear)
+        (f) => getReleaseYear(f.release_date) === Number(filters.releaseYear)
       );
     }
 
@@ -57,15 +57,15 @@ export default function FilmsPage({ searchQuery = "", filters }) {
       case "yearAsc":
         updated.sort(
           (a, b) =>
-            new Date(a.release_date).getFullYear() -
-            new Date(b.release_date).getFullYear()
+            (getReleaseYear(a.release_date) ?? 0) -
+            (getReleaseYear(b.release_date) ?? 0)
         );
         break;
       case "yearDesc":
         updated.sort(
           (a, b) =>
-            new Date(b.release_date).getFullYear() -
-            new Date(a.release_date).getFullYear()
+            (getReleaseYear(b.release_date) ?? 0) -
+            (getReleaseYear(a.release_date) ?? 0)
         );
         break;
       default:
