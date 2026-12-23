@@ -31,6 +31,6 @@ Frontend:
 npm install
 npm run dev
 ```
-Backend: clone [tmdb-relay](https://github.com/Stekolshik/relay), `npm install`, put your `TMDB_API_KEY` into `.env`, then `npm start`.
+Backend: clone [tmdb-relay](https://github.com/Stekolshik/relay), `npm install`, put your `TMDB_API_KEY` into `.env` (locally; on Render it is set in the dashboard), then `npm start`.
 
 Tests: run `npm test` in each repo (frontend 14, backend 11).
