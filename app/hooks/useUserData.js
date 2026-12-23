@@ -44,6 +44,23 @@ export function useGenres() {
   return genres;
 }
 
+// Fetch this user's ratings from the server (the source of truth) and
+// overlay them onto the cache. Used on login and after a cache download,
+// because movieCache.clear() wipes the local user_rating values.
+export async function syncRatingsFromServer(userId, { signal } = {}) {
+  if (!userId) return;
+  try {
+    const serverRatings = await getRatings(userId, { signal });
+    Object.entries(serverRatings).forEach(([movieId, { user_rating }]) =>
+      movieCache.updateRating(Number(movieId), user_rating)
+    );
+    movieCache.saveToLocal();
+  } catch (err) {
+    if (err.name !== "AbortError")
+      console.error("Error loading ratings:", err);
+  }
+}
+
 export function useRatingsSync(userId, onSynced) {
   // keep the latest callback without re-running the sync on every keystroke
   const onSyncedRef = useRef(onSynced);
@@ -64,20 +81,11 @@ export function useRatingsSync(userId, onSynced) {
     // the server is the source of truth: drop local ratings, then merge
     movieCache.resetRatings();
 
-    getRatings(userId, { signal: controller.signal })
-      .then((serverRatings) => {
-        Object.entries(serverRatings).forEach(([movieId, { user_rating }]) =>
-          movieCache.updateRating(Number(movieId), user_rating)
-        );
-        movieCache.saveToLocal();
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError")
-          console.error("Error loading ratings:", err);
-      })
-      .finally(() => {
+    syncRatingsFromServer(userId, { signal: controller.signal }).finally(
+      () => {
         if (!controller.signal.aborted) onSyncedRef.current();
-      });
+      }
+    );
 
     return () => controller.abort();
   }, [userId]);
