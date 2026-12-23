@@ -12,10 +12,10 @@ The TMDB API returns data page by page and has no flexible sorting, which blocke
 - Downloading the catalog can be cancelled halfway - whatever was downloaded stays.
 
 ## Technologies
-- Next.js 14 (App Router) + React 18, plain CSS built from a Figma design
+- Next.js 14 (App Router) + React 18, plain CSS built strictly from a Figma design - the only custom UI parts are the auth block and the cache buttons in the sidebar
 - Backend: [tmdb-relay](https://github.com/Stekolshik/relay) - Node.js + Express + SQLite: a small ratings API and a TMDB proxy
-- Unit tests: Jest for the frontend cache logic, node:test for the backend API
-- Deployed on Render
+- Unit tests on both sides: Jest for the frontend cache logic, node:test for the backend API
+- Deployed on Render - the real TMDB API key is stored there as a hidden environment variable
 
 ## Demo
 [View demo](https://my-portfolio-rl1h.onrender.com)
@@ -32,3 +32,5 @@ npm install
 npm run dev
 ```
 Backend: clone [tmdb-relay](https://github.com/Stekolshik/relay), `npm install`, put your `TMDB_API_KEY` into `.env`, then `npm start`.
+
+Tests: run `npm test` in each repo (frontend 14, backend 11).
