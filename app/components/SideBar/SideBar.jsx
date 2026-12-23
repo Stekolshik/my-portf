@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import "./sideBar.css";
 import { fetchGenreCorpus, GENRE_COUNT } from "../../lib/genreFetcher";
 import { movieCache } from "../../cache/MovieCache";
-import { syncRatingsFromServer } from "../../hooks/useUserData";
+import { syncRatingsFromServer, getOrCreateUserId } from "../../hooks/useUserData";
 import { Poppins } from "next/font/google";
 import { MovieIcon, ErrorIcon } from "../icons/Icons.jsx";
 
@@ -14,16 +14,6 @@ const poppins = Poppins({
   weight: ["400", "600"],
   display: "swap",
 });
-
-function getOrCreateUserId() {
-  const KEY = "user_id";
-  let id = localStorage.getItem(KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(KEY, id);
-  }
-  return id;
-}
 
 export default function SideBar() {
   const pathname = usePathname();
@@ -34,6 +24,7 @@ export default function SideBar() {
   const [error, setError] = useState(null);
   const [total, setTotal] = useState(0);
   const [lastGenre, setLastGenre] = useState("");
+  const [genreTotal, setGenreTotal] = useState(GENRE_COUNT);
 
   const [userId, setUserId] = useState("");
   const [banner, setBanner] = useState(null);
@@ -59,6 +50,7 @@ export default function SideBar() {
     setError(null);
     setLoading(true);
     setGenreIndex(0);
+    setGenreTotal(GENRE_COUNT);
     setTotal(0);
     setLastGenre("");
 
@@ -67,13 +59,16 @@ export default function SideBar() {
 
     fetchGenreCorpus({
       signal: controller.signal,
-      onProgress: (genreName, countSoFar) => {
+      onProgress: (genreName, countSoFar, totalGenres) => {
         setGenreIndex((prev) => prev + 1);
         setLastGenre(genreName);
         setTotal((prev) => prev + countSoFar);
+        if (totalGenres) setGenreTotal(totalGenres);
       },
       onComplete: (corpus, { aborted } = {}) => {
         if (corpus.length) {
+          // some genres may have failed, but the result itself succeeded
+          setError(null);
           if (aborted) {
             movieCache.addBatch(corpus);
             setBanner({
@@ -198,7 +193,7 @@ export default function SideBar() {
             title={loading ? "Click to cancel" : undefined}
           >
             {loading
-              ? `Loading: ${lastGenre} (${genreIndex}/${GENRE_COUNT})`
+              ? `Loading: ${lastGenre} (${genreIndex}/${genreTotal})`
               : "Download cache"}
           </button>
           {loading && (
