@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import "./sideBar.css";
 import { fetchGenreCorpus, GENRE_COUNT } from "../../lib/genreFetcher";
 import { movieCache } from "../../cache/MovieCache";
+import { syncRatingsFromServer } from "../../hooks/useUserData";
 import { Poppins } from "next/font/google";
 import { MovieIcon, ErrorIcon } from "../icons/Icons.jsx";
 
@@ -83,7 +84,11 @@ export default function SideBar() {
             movieCache.addBatch(corpus);
           }
           movieCache.saveToLocal();
-          window.dispatchEvent(new CustomEvent("movie-cache-updated"));
+          // clear() above wiped the local user_rating values, so re-apply
+          // the server's ratings before redrawing the list
+          syncRatingsFromServer(userId).then(() => {
+            window.dispatchEvent(new CustomEvent("movie-cache-updated"));
+          });
         } else if (aborted) {
           setBanner({ text: "Download cancelled." });
         } else {
@@ -110,6 +115,10 @@ export default function SideBar() {
     localStorage.setItem("user_id", trimmed);
     emitUserChange(trimmed);
 
+    syncRatingsFromServer(trimmed).then(() => {
+      window.dispatchEvent(new CustomEvent("movie-cache-updated"));
+    });
+
     setBanner({
       text: (
         <>
@@ -121,7 +130,7 @@ export default function SideBar() {
   };
 
   const handleLogout = () => {
-    if (window.confirm("Reset all ratings and logout?")) {
+    if (window.confirm("Reset local ratings and get a new login ID?")) {
       localStorage.removeItem("user_id");
       const newId = crypto.randomUUID();
       localStorage.setItem("user_id", newId);
