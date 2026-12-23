@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import "./ratedHeader.css";
+import { SearchIcon } from "../../icons/Icons.jsx";
 
 export default function RatedHeader({ onSearch }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -15,9 +16,10 @@ export default function RatedHeader({ onSearch }) {
     <div className="Rtop">
       <div className="Rmovies">Rated movies</div>
       <div className="rated-search">
+        <SearchIcon />
         <input
           type="text"
-          placeholder="🔍 search..."
+          placeholder="search..."
           value={searchTerm}
           onChange={handleInput}
           className="search-input"

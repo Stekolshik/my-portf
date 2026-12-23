@@ -6,6 +6,7 @@ import "./sideBar.css";
 import { fetchGenreCorpus, GENRE_COUNT } from "../../lib/genreFetcher";
 import { movieCache } from "../../cache/MovieCache";
 import { Poppins } from "next/font/google";
+import { MovieIcon, ErrorIcon } from "../icons/Icons.jsx";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -192,9 +193,15 @@ export default function SideBar() {
               : "Download cache"}
           </button>
           {loading && (
-            <div className="sideBar_progress">🎬 Unique films: {total}</div>
+            <div className="sideBar_progress">
+              <MovieIcon /> Unique films: {total}
+            </div>
           )}
-          {error && <div className="sideBar_error">❗ {error}</div>}
+          {error && (
+            <div className="sideBar_error">
+              <ErrorIcon /> {error}
+            </div>
+          )}
 
           <button className="sideBar_clear_button" onClick={handleClearCache}>
             delete cache

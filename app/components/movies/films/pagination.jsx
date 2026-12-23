@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import "./pagination.css";
+import { MovieIcon, DescriptionIcon } from "../../icons/Icons.jsx";
 
 export default function Pagination({
   currentPage,
@@ -126,8 +127,12 @@ export default function Pagination({
       )}
 
       <div className="pagination-info">
-        <span>🎞️ movies: {totalItems}</span>
-        <span>📄 Total pages: {totalPages}</span>
+        <span>
+          <MovieIcon /> movies: {totalItems}
+        </span>{" "}
+        <span>
+          <DescriptionIcon /> Total pages: {totalPages}
+        </span>
       </div>
     </>
   );

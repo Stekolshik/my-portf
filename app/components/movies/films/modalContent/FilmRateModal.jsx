@@ -2,6 +2,7 @@
 import React from "react";
 import { movieCache } from "../../../../cache/MovieCache";
 import { postRating } from "../../../../lib/api";
+import StarIcon from "../../../icons/StarIcon.jsx";
 
 export default function FilmRateModal({ film, setVisibleId, onRefresh }) {
   const saveRating = (rating) => {
@@ -53,7 +54,7 @@ export default function FilmRateModal({ film, setVisibleId, onRefresh }) {
                   cursor: "pointer",
                 }}
               >
-                ★
+                <StarIcon size={28} />
               </span>
             );
           })}

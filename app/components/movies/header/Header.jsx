@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import FilmsPage from "../../../components/movies/films/FilmsPage";
 import { getGenres } from "../../../lib/api";
+import { SearchIcon } from "../../icons/Icons.jsx";
 import "./header.css";
 
 const FILTERS_KEY = "movies_filters";
@@ -94,10 +95,11 @@ export default function Header() {
         <div className="top">
           <div className="head_movies">Movies</div>
           <div className="search">
+            <SearchIcon />
             <input
               type="text"
               name="search"
-              placeholder="🔍 search..."
+              placeholder="search..."
               value={searchTerm}
               onChange={handleSearchInput}
               className="search-input"

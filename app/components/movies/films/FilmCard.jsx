@@ -5,6 +5,7 @@ import FilmInfoModal from "./modalContent/FilmInfoModal.jsx";
 import FilmRateModal from "./modalContent/FilmRateModal.jsx";
 import { API } from "../../../lib/api";
 import StarIcon from "../../icons/StarIcon.jsx";
+import { NoResultsIcon } from "../../icons/Icons.jsx";
 
 const FilmCardItem = memo(function FilmCardItem({
   id,
@@ -153,7 +154,9 @@ export default function FilmCard({ films, genres, onUserRate }) {
   if (!films?.length) {
     return (
       <section className="film-posters">
-        <div className="no-results">😔 No movies found</div>
+        <div className="no-results">
+          <NoResultsIcon /> No movies found
+        </div>
       </section>
     );
   }
