@@ -57,6 +57,13 @@ export default function Pagination({
   return (
     <>
       {totalPages > 0 && (
+        // The arrow pairs are NOT duplicates:
+        // - the outer arrows (handlPrev/handlNext) change the actual page
+        //   and scroll the list back to the top;
+        // - the inner arrows (numberPrev/numberNext) only move the visible
+        //   page-number window (the three numbered buttons) without
+        //   changing the page;
+        // - the "...{totalPages}" button jumps straight to the last page.
         <div className="pagination">
           <button
             className="prev"
