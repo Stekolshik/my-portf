@@ -31,13 +31,14 @@ export default function Header() {
     };
   }, []);
 
-  // keep filters across tab switches
+  // keep filters across tab switches; merge with defaults so a saved
+  // object from an older version of the app cannot break the page
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(FILTERS_KEY) || "null");
       if (saved) {
-        setFilters(saved.filters);
-        setSearchTerm(saved.searchTerm ?? "");
+        setFilters({ ...DEFAULT_FILTERS, ...(saved.filters || {}) });
+        setSearchTerm(typeof saved.searchTerm === "string" ? saved.searchTerm : "");
       }
     } catch (err) {
       console.warn("Failed to restore filters:", err);
@@ -67,6 +68,25 @@ export default function Header() {
     const value = e.target.value;
     setFilters((prev) => {
       const updated = { ...prev, [field]: value };
+
+      // keep the range valid: selecting From above To (or To below From)
+      // auto-adjusts the other bound instead of showing an empty list
+      if (
+        field === "ratingFrom" &&
+        value !== "all" &&
+        updated.ratingTo !== "all" &&
+        Number(value) > Number(updated.ratingTo)
+      ) {
+        updated.ratingTo = value;
+      }
+      if (
+        field === "ratingTo" &&
+        value !== "all" &&
+        updated.ratingFrom !== "all" &&
+        Number(value) < Number(updated.ratingFrom)
+      ) {
+        updated.ratingFrom = value;
+      }
 
       if (
         (field === "releaseYear" || field === "genre") &&
