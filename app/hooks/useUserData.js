@@ -3,11 +3,25 @@ import { useEffect, useRef, useState } from "react";
 import { getGenres, getRatings } from "../lib/api";
 import { movieCache } from "../cache/MovieCache";
 
+const USER_ID_KEY = "user_id";
+
+// Creates the user ID once (if missing) and always returns the stored one.
+// Every useUserId instance calls it on mount, so all consumers converge on
+// the same ID regardless of component effect ordering.
+export function getOrCreateUserId() {
+  let id = localStorage.getItem(USER_ID_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(USER_ID_KEY, id);
+  }
+  return id;
+}
+
 export function useUserId() {
   const [userId, setUserId] = useState(null);
 
   useEffect(() => {
-    setUserId(localStorage.getItem("user_id"));
+    setUserId(getOrCreateUserId());
   }, []);
 
   useEffect(() => {
