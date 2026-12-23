@@ -23,8 +23,7 @@ body.modal-open {
   width: 800px;
   min-height: 100%;
   border-radius: 12px;
-  margin-left: max(180px, calc((100% - 800px) / 2));
-  margin-right: auto;
+  margin-left: 180px;
   position: relative;
   z-index: 1;
   animation: modalWindowIn 0.25s ease-out;
@@ -203,10 +202,7 @@ body.modal-open {
   height: 30px;
   background-color: white;
   border-radius: 20px;
-  left: min(
-    max(1100px, calc((100% - 800px) / 2 + 920px)),
-    calc(100% - 38px)
-  );
+  left: min(1100px, calc(100% - 38px));
   text-align: center;
   font-size: 25px;
   float: right;
